@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="w3-row">
+
+    <!-- LEFT: camera + form -->
+    <div class="w3-half w3-container w3-padding-16 w3-card-4">
+        <center><div id="camera"></div></center>
+
+        <p><label><b>IDNO</b></label>
+        <input type="number" id="idno" name="idno" class="w3-input w3-border"></p>
+
+        <p><label><b>LASTNAME</b></label>
+        <input type="text" id="lastname" name="lastname" class="w3-input w3-border"></p>
+
+        <p><label><b>FIRSTNAME</b></label>
+        <input type="text" id="firstname" name="firstname" class="w3-input w3-border"></p>
+
+        <p><label><b>COURSE</b></label>
+        <select id="course" name="course" class="w3-select w3-border">
+            <option value="bsit">INFORMATION TECH.</option>
+            <option value="bscs">COMPUTER SCIENCE</option>
+            <option value="dait">APPLIED IT</option>
+        </select></p>
+
+        <p><label><b>LEVEL</b></label>
+        <select id="level" name="level" class="w3-select w3-border">
+            <option value="1">FIRST YEAR</option>
+            <option value="2">SECOND YEAR</option>
+            <option value="3">THIRD YEAR</option>
+            <option value="4">FOURTH YEAR</option>
+        </select></p>
+
+        <p class="w3-center">
+            <button class="w3-button w3-blue" onclick="take_picture()">SNAP</button>
+        </p>
+    </div>
+
+    <!-- RIGHT: preview + summary + save + qr -->
+    <div class="w3-half w3-container w3-padding-8">
+        <center><div id="picture"></div></center>
+        <br>
+        <table class="w3-table-all">
+            <tr><td><b>IDNO</b></td><td><div id="myidno"></div></td></tr>
+            <tr><td><b>LASTNAME</b></td><td><div id="mylastname"></div></td></tr>
+            <tr><td><b>FIRSTNAME</b></td><td><div id="myfirstname"></div></td></tr>
+            <tr><td><b>COURSE</b></td><td><div id="mycourse"></div></td></tr>
+            <tr><td><b>LEVEL</b></td><td><div id="mylevel"></div></td></tr>
+        </table>
+        <center>
+            <p><button class="w3-button w3-green" onclick="save()">SAVE</button></p>
+        </center>
+        <center>
+            <div id="qrcode" style="display:inline-block"></div>
+        </center>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/webcam.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/qrcode.min.js') }}"></script>
+<script>
+    // the camera shows only a 240 x 240 square, so the picture that is snapped is square too
+    Webcam.set({
+        width: 320,
+        height: 240,
+        dest_width: 320,
+        dest_height: 240,
+        crop_width: 240,
+        crop_height: 240,
+        image_format: 'png',
+        fps: 30
+    });
+    Webcam.attach('#camera');
+
+    // true only when every field has a value; otherwise alert and focus the empty one
+    function fields_ok() {
+        var fields = [
+            ['idno', 'IDNO'],
+            ['lastname', 'LASTNAME'],
+            ['firstname', 'FIRSTNAME'],
+            ['course', 'COURSE'],
+            ['level', 'LEVEL']
+        ];
+        for (var i = 0; i < fields.length; i++) {
+            var el = document.getElementById(fields[i][0]);
+            if (el.value.trim() === '') {
+                alert('Please fill in the ' + fields[i][1] + ' field.');
+                el.focus();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function take_picture() {
+        if (!fields_ok()) { return; }
+        Webcam.snap(function (data_uri) {
+            var idno = document.getElementById('idno').value;
+            document.getElementById('picture').innerHTML =
+                "<img id='imgprev' src='" + data_uri + "' style='width:240px;height:240px;object-fit:cover;'>";
+            document.getElementById('myidno').innerHTML = idno;
+            document.getElementById('mylastname').innerHTML = document.getElementById('lastname').value;
+            document.getElementById('myfirstname').innerHTML = document.getElementById('firstname').value;
+            document.getElementById('mycourse').innerHTML = document.getElementById('course').value;
+            document.getElementById('mylevel').innerHTML = document.getElementById('level').value;
+
+            // the QR code holds the link that shows this student's ID when scanned
+            var qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = "";
+            new QRCode(qrContainer, {
+                text: window.location.origin + "/student/" + encodeURIComponent(idno),
+                width: 256,
+                height: 256
+            });
+        });
+    }
+
+    function clear_form() {
+        ['idno', 'lastname', 'firstname'].forEach(function (id) {
+            document.getElementById(id).value = '';
+        });
+        document.getElementById('course').selectedIndex = 0;
+        document.getElementById('level').selectedIndex = 0;
+        ['picture', 'myidno', 'mylastname', 'myfirstname', 'mycourse', 'mylevel', 'qrcode'].forEach(function (id) {
+            document.getElementById(id).innerHTML = '';
+        });
+    }
+
+    function save() {
+        if (!fields_ok()) { return; }
+        var img = document.getElementById('imgprev');
+        if (!img) { alert('Please click SNAP to take the picture first.'); return; }
+
+        var image = img.src;
+        var idno = document.getElementById('idno').value;
+        var lastname = document.getElementById('lastname').value;
+        var firstname = document.getElementById('firstname').value;
+        var course = document.getElementById('course').value;
+        var level = document.getElementById('level').value;
+
+        Webcam.upload(image, "/save?idno=" + encodeURIComponent(idno) +
+            "&lastname=" + encodeURIComponent(lastname) +
+            "&firstname=" + encodeURIComponent(firstname) +
+            "&course=" + encodeURIComponent(course) +
+            "&level=" + encodeURIComponent(level),
+            function (code, text) {
+                if (code == 200) {
+                    clear_form();
+                } else {
+                    alert("Not saved: " + text);
+                }
+            });
+    }
+</script>
+{% endblock %}

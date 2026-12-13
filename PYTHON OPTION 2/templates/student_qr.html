@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/w3.css') }}">
+    <title>{% if student %}Student {{ student['idno'] }}{% else %}Student not found{% endif %}</title>
+</head>
+<body class="w3-padding w3-light-grey">
+    <div class="w3-card-4 w3-white w3-padding w3-center" style="max-width:420px;margin:auto;">
+        {% if student %}
+        <h3 class="w3-teal w3-padding">STUDENT DETAILS</h3>
+        {% if student['image'] %}
+            <img src="/{{ student['image'] }}" alt="Student Photo"
+                 style="width:240px;height:240px;object-fit:cover;margin:12px 0;">
+        {% endif %}
+        <p><b>IDNO:</b> {{ student['idno'] }}</p>
+        <p><b>LASTNAME:</b> {{ student['lastname'].upper() }}</p>
+        <p><b>FIRSTNAME:</b> {{ student['firstname'].upper() }}</p>
+        <p><b>COURSE:</b> {{ student['course'].upper() }}</p>
+        <p><b>LEVEL:</b> {{ student['level'] }}</p>
+        {% else %}
+        <h3 class="w3-red w3-padding">STUDENT NOT FOUND</h3>
+        <p>This student is no longer in the records.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% block content %}
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+    <script>alert({{ messages[0]|tojson }});</script>
+    {% endif %}
+{% endwith %}
+<div class="w3-padding">
+    <button class="w3-button w3-blue" onclick="addstudent()">+ADD</button>
+    <a href="{{ url_for('checker') }}" class="w3-button w3-teal">SCANNER</a>
+</div>
+<table class="w3-table-all w3-card-4 w3-animate-top">
+    <tr>
+        <th>ID</th>
+        <th>IDNO</th>
+        <th>LASTNAME</th>
+        <th>FIRSTNAME</th>
+        <th>COURSE</th>
+        <th>LEVEL</th>
+        <th>CONTROL</th>
+    </tr>
+    {% for student in students %}
+    <tr>
+        <td>{{ student['id'] }}</td>
+        <td>{{ student['idno'] }}</td>
+        <td>{{ student['lastname'].upper() }}</td>
+        <td>{{ student['firstname'].upper() }}</td>
+        <td>{{ student['course'].upper() }}</td>
+        <td>{{ student['level'] }}</td>
+        <td>
+            <button title="Delete student" data-idno="{{ student['idno'] }}" onclick="deletestudent(this)">&times;</button>
+            <button title="Edit student"
+                    data-idno="{{ student['idno'] }}"
+                    data-lastname="{{ student['lastname'] }}"
+                    data-firstname="{{ student['firstname'] }}"
+                    data-course="{{ (student['course'] or '').lower() }}"
+                    data-level="{{ student['level'] }}"
+                    data-image="{{ student['image'] or '' }}"
+                    onclick="editstudent(this)">&#9998;</button>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+
+<!--add / edit form (no camera): the picture is chosen from the computer-->
+<div class="w3-modal" id="formmodal">
+    <div class="w3-modal-content w3-animate-top w3-card-4" style="max-width:420px">
+        <div class="w3-container w3-teal">
+            <span class="w3-display-topright w3-btn" onclick="modalcontrol('formmodal','none')">&times;</span>
+            <h3 id="formtitle">STUDENT</h3>
+        </div>
+        <div class="w3-container w3-padding-16">
+            <form id="studentform" method="post" action="/savenocam" enctype="multipart/form-data" onsubmit="return checkform()">
+                <!-- 0 = add new student, 1 = update student -->
+                <input type="hidden" id="flag" name="flag" value="0" />
+                <p class="w3-center">
+                    <label for="imageupload" style="cursor:pointer">
+                        <img id="image" class="w3-border" src="" style="width:150px;height:150px;object-fit:cover" />
+                        <input type="file" id="imageupload" name="imageupload" accept="image/*" onchange="showimage(this)" style="display:none" />
+                        <div class="w3-small">Click image to choose a picture</div>
+                    </label>
+                </p>
+                <p><label>IDNO</label>
+                <input type="number" class="w3-input w3-border" id="idno" name="idno" /></p>
+                <p><label>LASTNAME</label>
+                <input type="text" class="w3-input w3-border" id="lastname" name="lastname" /></p>
+                <p><label>FIRSTNAME</label>
+                <input type="text" class="w3-input w3-border" id="firstname" name="firstname" /></p>
+                <p><label>COURSE</label>
+                <select class="w3-select w3-border" id="course" name="course">
+                    <option value="bsit">INFORMATION TECH</option>
+                    <option value="bscs">COMPUTER SCIENCE</option>
+                    <option value="dait">APPLIED IT</option>
+                </select></p>
+                <p><label>LEVEL</label>
+                <select class="w3-select w3-border" id="level" name="level">
+                    <option value="1">FIRST YEAR</option>
+                    <option value="2">SECOND YEAR</option>
+                    <option value="3">THIRD YEAR</option>
+                    <option value="4">FOURTH YEAR</option>
+                </select></p>
+                <!-- QR code (pencil only): the link that shows the student's ID when scanned -->
+                <p class="w3-center" id="qrbox" style="display:none">
+                    <span id="qrcode" style="display:inline-block;pointer-events:none"></span>
+                </p>
+                <p class="w3-right">
+                    <input type="submit" value="SAVE" class="w3-button w3-blue" />
+                    <input type="button" value="CANCEL" class="w3-button w3-red" onclick="modalcontrol('formmodal','none')" />
+                </p>
+                <div style="clear:both"></div>
+            </form>
+        </div>
+    </div>
+</div>
+<!--form ends here-->
+
+<!-- used by the X button: submitted only after the user confirms -->
+<form id="deleteform" method="POST" style="display:none"></form>
+
+<script src="{{ url_for('static', filename='js/qrcode.min.js') }}"></script>
+<script>
+    function modalcontrol(modal, control) {
+        document.getElementById(modal).style.display = control;
+    }
+
+    // ---------- add / edit form (no camera) ----------
+    var NOPICTURE = "{{ url_for('static', filename='img/school_icon.png') }}";
+
+    // show the chosen picture before it is saved
+    function showimage(input) {
+        var file = input.files[0];
+        if (file) {
+            if (file.size > 5 * 1024 * 1024) {
+                alert('The picture is too big. Please choose one that is 5 MB or smaller.');
+                input.value = '';
+                return;
+            }
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById('image').src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // draws the QR code of the student (the link that shows the student's ID when scanned)
+    function makeqr(idno) {
+        var qr = document.getElementById('qrcode');
+        var box = document.getElementById('qrbox');
+        qr.innerHTML = '';
+        idno = String(idno).trim();
+        if (idno !== '') {
+            box.style.display = '';
+            new QRCode(qr, { text: window.location.origin + "/student/" + encodeURIComponent(idno), width: 140, height: 140 });
+        } else {
+            box.style.display = 'none';
+        }
+    }
+
+    // +ADD: empty form, flag = 0
+    function addstudent() {
+        document.getElementById('studentform').reset();
+        document.getElementById('flag').value = '0';
+        document.getElementById('idno').readOnly = false;
+        document.getElementById('image').src = NOPICTURE;
+        document.getElementById('formtitle').innerHTML = 'ADD STUDENT';
+        makeqr('');   // no QR code in the +ADD form
+        modalcontrol('formmodal', 'block');
+    }
+
+    // EDIT: the form is filled with the student, flag = 1
+    function editstudent(btn) {
+        var d = btn.dataset;
+        document.getElementById('studentform').reset();
+        document.getElementById('flag').value = '1';
+        document.getElementById('idno').value = d.idno;
+        document.getElementById('idno').readOnly = true;   // idno is the key, it cannot change
+        document.getElementById('lastname').value = d.lastname;
+        document.getElementById('firstname').value = d.firstname;
+        document.getElementById('course').value = d.course;
+        document.getElementById('level').value = d.level;
+        document.getElementById('image').src = d.image ? "/" + d.image : NOPICTURE;
+        document.getElementById('formtitle').innerHTML = 'EDIT STUDENT';
+        makeqr(d.idno);
+        modalcontrol('formmodal', 'block');
+    }
+
+    // alert when a field is empty (a picture is needed only when adding)
+    function checkform() {
+        var fields = [['idno', 'IDNO'], ['lastname', 'LASTNAME'], ['firstname', 'FIRSTNAME']];
+        for (var i = 0; i < fields.length; i++) {
+            var el = document.getElementById(fields[i][0]);
+            if (el.value.trim() === '') {
+                alert('Please fill in the ' + fields[i][1] + ' field.');
+                el.focus();
+                return false;
+            }
+        }
+        if (document.getElementById('flag').value === '0' &&
+            document.getElementById('imageupload').files.length === 0) {
+            alert('Please click the image to choose a picture.');
+            return false;
+        }
+        return true;
+    }
+
+    // X button: ask first, the details are removed only when the user clicks OK
+    function deletestudent(btn) {
+        var idno = btn.dataset.idno;
+        if (confirm("Are you sure you want to delete student " + idno + "?\nThis cannot be undone.")) {
+            var f = document.getElementById('deleteform');
+            f.action = "/delete/" + encodeURIComponent(idno);
+            f.submit();
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="w3-row w3-padding">
+    <div class="w3-half w3-container w3-padding-16 w3-card-4 w3-white">
+        <div id="reader"></div>
+    </div>
+    <div class="w3-half w3-container w3-padding-16 w3-card-4 w3-white">
+        {% set student = students[0] if students else none %}
+        {% if student and student['image'] %}
+        <p class="w3-center">
+            <img src="/{{ student['image'] }}" alt="Student Photo"
+                 style="width:200px;height:200px;object-fit:cover" class="w3-border" />
+        </p>
+        {% endif %}
+        {% if searched_idno and not student %}
+        <div class="w3-panel w3-red w3-padding">
+            <h4>STUDENT NOT FOUND</h4>
+            <p>No student record matches IDNO: <b>{{ searched_idno }}</b></p>
+        </div>
+        {% endif %}
+        <table class="w3-table-all">
+            <tr>
+                <td>IDNO</td>
+                <td>{{ student['idno'] if student else '' }}</td>
+            </tr>
+            <tr>
+                <td>LASTNAME</td>
+                <td>{{ (student['lastname'] or '').upper() if student else '' }}</td>
+            </tr>
+            <tr>
+                <td>FIRSTNAME</td>
+                <td>{{ (student['firstname'] or '').upper() if student else '' }}</td>
+            </tr>
+            <tr>
+                <td>COURSE</td>
+                <td>{{ (student['course'] or '').upper() if student else '' }}</td>
+            </tr>
+            <tr>
+                <td>LEVEL</td>
+                <td>{{ student['level'] if student else '' }}</td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+
+<script src="{{ url_for('static', filename='js/html5-qrcode.min.js') }}"></script>
+<script>
+    function extractIdno(decodedText) {
+        var text = (decodedText || '').trim();
+        var marker = '/student/';
+        var idx = text.indexOf(marker);
+        if (idx !== -1) {
+            return text.substring(idx + marker.length).replace(/\/+$/, '');
+        }
+        return text;
+    }
+
+    var redirected = false;
+    var scanner = null;
+
+    function onScanSuccess(decodedText, decodedResult) {
+        if (redirected) { return; }
+        redirected = true;
+        var idno = extractIdno(decodedText);
+        if (scanner) {
+            scanner.clear().catch(function () {});
+        }
+        window.location.href = '/checkstudent?idno=' + encodeURIComponent(idno);
+    }
+
+    if (typeof Html5QrcodeScanner !== 'undefined') {
+        scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250, rememberLastUsedCamera: true });
+        scanner.render(onScanSuccess);
+    } else {
+        document.getElementById('reader').innerHTML =
+            '<div class="w3-panel w3-red w3-padding"><p>Could not load QR scanner library. Make sure static/js/html5-qrcode.min.js exists.</p></div>';
+    }
+</script>
+{% endblock %}
