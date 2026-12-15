@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="ie-edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if session.get('email') %}SCHOOL v1.0{% else %}USER LOGIN{% endif %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/w3.css') }}">
+</head>
+<body class="w3-light-grey">
+    {% if session.get('email') %}
+    <!-- logged in: school menu bar -->
+    <div class="w3-bar w3-indigo">
+        <span class="w3-bar-item">SCHOOL v1.0</span>
+        <a href="{{ url_for('logout') }}" class="w3-bar-item w3-button w3-right" onclick="sessionStorage.setItem('loggedout','1')">LOG-OUT</a>
+        {% if request.endpoint not in ['checker', 'checkstudent'] %}
+        <a href="{{ url_for('checker') }}" class="w3-bar-item w3-button w3-right">SCANNER</a>
+        {% endif %}
+        {% if request.endpoint != 'register' %}
+        <a href="{{ url_for('register') }}" class="w3-bar-item w3-button w3-right">REGISTER</a>
+        {% endif %}
+        {% if request.endpoint != 'main' %}
+        <a href="{{ url_for('main') }}" class="w3-bar-item w3-button w3-right">MAIN</a>
+        {% endif %}
+    </div>
+    {% else %}
+    <!-- not logged in: login bar -->
+    <div class="w3-container w3-padding w3-indigo">
+        USER LOGIN v1.0
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    <script>
+        // when the browser restores this page from its back/forward cache, ask the server again
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) { location.reload(); }
+        });
+    </script>
+
+    <footer class="w3-container w3-center w3-padding-16">
+        <hr/>
+        {% if session.get('email') %}
+        <p>&copy; Copyright, Ivan Jae D. Mandawe 2026</p>
+        {% else %}
+        <p>Copyright &copy, Ivan Jae D. Mandawe 2026</p>
+        {% endif %}
+    </footer>
+</body>
+</html>

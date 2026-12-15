@@ -12,7 +12,7 @@ app.config['MAX_CONTENT_LENGTH']=8*1024*1024   # biggest upload: 8 MB
 app.secret_key = 'change-this-to-any-long-random-text-4fa29b11fabd1616557b'
 
 
-# stop the browser caching pages, so BACK after LOG-OUT can't show old pages
+
 @app.after_request
 def after_request(response:any)->any:
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
@@ -21,7 +21,7 @@ def after_request(response:any)->any:
     return response
 
 
-# put @login_required under @app.route to protect a page
+
 def login_required(f:any)->any:
     @wraps(f)
     def wrapper(*args,**kwargs):
@@ -47,7 +47,7 @@ def save()->None:
     return redirect(url_for('main'))
 
 
-# NO CAMERA version: the picture is chosen from the computer (file upload)
+
 @app.route("/savenocam",methods=['POST'])
 @login_required
 def savenocam()->None:
@@ -58,12 +58,12 @@ def savenocam()->None:
     course:str = request.form.get('course','').strip()
     level:str = request.form.get('level','').strip()
 
-    # idno is used in the file name and the SQL, so only letters/numbers are allowed
+  
     if not idno.isalnum() or not lastname or not firstname or not course or not level:
         flash('Please fill in all the fields. (IDNO: letters and numbers only)')
         return redirect(url_for('main'))
 
-    # keep the extension of the picture that was chosen (png, jpg, ...)
+    
     filename:str = ''
     if file and file.filename:
         ext:str = file.filename.rsplit('.',1)[-1].lower() if '.' in file.filename else ''

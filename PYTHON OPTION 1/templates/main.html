@@ -57,7 +57,7 @@
                     <label for="imageupload" style="cursor:pointer">
                         <img id="image" class="w3-border" src="" style="width:150px;height:150px;object-fit:cover" />
                         <input type="file" id="imageupload" name="imageupload" accept="image/*" onchange="showimage(this)" style="display:none" />
-                        <div class="w3-small">Click image to choose a picture</div>
+                        <div class="w3-small w3-center">Click image to choose a picture</div>
                     </label>
                 </p>
                 <p><label>IDNO</label>
@@ -104,7 +104,7 @@
     }
 
     // ---------- add / edit form (no camera) ----------
-    var NOPICTURE = "{{ url_for('static', filename='img/school_icon.png') }}";
+    var NOPICTURE = "{{ url_for('static', filename='img/school.png') }}";
 
     // show the chosen picture before it is saved
     function showimage(input) {

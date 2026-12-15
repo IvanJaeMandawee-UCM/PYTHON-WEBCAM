@@ -8,11 +8,10 @@ from dbhelper import *
 upload_folder:str = "static/img"
 app:any = Flask(__name__)
 app.config['UPLOAD_FOLDER']=upload_folder
-app.config['MAX_CONTENT_LENGTH']=8*1024*1024   # biggest upload: 8 MB
 app.secret_key = 'change-this-to-any-long-random-text-4fa29b11fabd1616557b'
 
 
-# stop the browser caching pages, so BACK after LOG-OUT can't show old pages
+
 @app.after_request
 def after_request(response:any)->any:
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
@@ -21,14 +20,13 @@ def after_request(response:any)->any:
     return response
 
 
-# put @login_required under @app.route to protect a page
 def login_required(f:any)->any:
-    @wraps(f)
     def wrapper(*args,**kwargs):
         if not session.get('email'):
             print('INVALID USER')
             return redirect(url_for('index'))
         return f(*args,**kwargs)
+    wrapper.__name__ = f.__name__
     return wrapper
 
 @app.route("/save",methods=['POST','GET'])
@@ -47,8 +45,7 @@ def save()->None:
     return redirect(url_for('main'))
 
 
-# NO CAMERA version: the picture is chosen from the computer (file upload)
-# flag = 0 -> add a new student, flag = 1 -> update (edit) an existing student
+
 @app.route("/savenocam",methods=['POST'])
 @login_required
 def savenocam()->None:
@@ -60,12 +57,12 @@ def savenocam()->None:
     course:str = request.form.get('course','').strip()
     level:str = request.form.get('level','').strip()
 
-    # idno is used in the file name and the SQL, so only letters/numbers are allowed
+   
     if not idno.isalnum() or not lastname or not firstname or not course or not level:
         flash('Please fill in all the fields. (IDNO: letters and numbers only)')
         return redirect(url_for('main'))
 
-    # keep the extension of the picture that was chosen (png, jpg, ...)
+ 
     filename:str = ''
     if file and file.filename:
         ext:str = file.filename.rsplit('.',1)[-1].lower() if '.' in file.filename else ''
@@ -89,7 +86,7 @@ def savenocam()->None:
             return redirect(url_for('main'))
         if filename:
             file.save(filename)
-            # a new picture with another extension: remove the old picture file
+           
             oldimage:str = old[0]['image'] or ''
             if oldimage and oldimage!=filename and os.path.exists(oldimage):
                 os.remove(oldimage)
